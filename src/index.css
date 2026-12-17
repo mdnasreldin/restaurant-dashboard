@@ -26,3 +26,16 @@ table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #eceef3; }
 th { cursor: pointer; user-select: none; font-size: .85rem; color: #4b5563; }
 .num { text-align: right; }
+
+th button {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #0b5fff;
+  outline-offset: 2px;
+}

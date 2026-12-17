@@ -4,6 +4,7 @@ import type { Category } from './data'
 import './index.css'
 
 const ALL_SALES = generateSales(90)
+const ALL_DATES=[...new Set(ALL_SALES.map((s) => s.date))].sort()
 const CATEGORIES: ('All' | Category)[] = ['All', 'Mains', 'Starters', 'Desserts', 'Drinks']
 const RANGES = [7, 30, 90]
 const money = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -40,17 +41,23 @@ function BarChart({ data, label }: { data: { x: string; y: number }[]; label: st
 }
 
 export default function App() {
-  const [range, setRange] = useState(30)
+  const [range, setRange] = useState(90)
+  const[start, setStart]=useState(ALL_DATES[0])
+  const[end, setEnd]=useState(ALL_DATES[ALL_DATES.length-1])
   const [category, setCategory] = useState<'All' | Category>('All')
   const [search, setSearch] = useState('')
   const [sortKey, setSortKey] = useState<SortKey>('revenue')
   const [asc, setAsc] = useState(false)
+  const applyPreset = (r: number) => {
+    const last = ALL_DATES[ALL_DATES.length - 1]
+    setEnd(last)
+    setStart(ALL_DATES[Math.max(0, ALL_DATES.length - r)])
+    setRange(r)
+  }
+
 
   const sales = useMemo(() => {
-    const dates = [...new Set(ALL_SALES.map((s) => s.date))].sort().slice(-range)
-    const from = dates[0]
-    return ALL_SALES.filter((s) => s.date >= from && (category === 'All' || s.category === category))
-  }, [range, category])
+    return ALL_SALES.filter((s) => s.date >= start && s.date <= end &&(category ==='All'||s.category === category))},[start, end, category])
 
   const stats = useMemo(() => {
     const revenue = sales.reduce((a, s) => a + s.total, 0)
@@ -98,10 +105,15 @@ export default function App() {
           <p className="muted">Sample data (generated, not real sales). Built with React and TypeScript.</p>
         </div>
         <div className="controls">
+          <label className="dateBox">From
+        <input type="date" value={start} min={ALL_DATES[0]} max={end} onChange={(e) => setStart(e.target.value)} aria-label="Start date" />
+      </label>
+      <label className="dateBox">To
+        <input type="date" value={end} min={start} max={ALL_DATES[ALL_DATES.length - 1]} onChange={(e) => setEnd(e.target.value)} aria-label="End date" />
+      </label>
           <div className="seg" role="group" aria-label="Date range">
             {RANGES.map((r) => (
-              <button key={r} className={r === range ? 'on' : ''} onClick={() => setRange(r)}>
-                {r} days
+           <button key={r} className={r === range ? 'on' : ''} aria-pressed={r === range} onClick={() => applyPreset(r)}>                {r} days
               </button>
             ))}
           </div>
@@ -123,25 +135,35 @@ export default function App() {
       <section className="grid">
         <div className="card">
           <h2>Revenue by day</h2>
-          <BarChart data={stats.daily} label="Revenue by day" />
+          <div role="img" aria-label="Bar chart of revenue for each day in the selected range.">
+            <BarChart data={stats.daily} label="Revenue by day" />
+          </div>
         </div>
         <div className="card">
           <h2>Revenue by hour</h2>
-          <BarChart data={stats.hourly} label="Revenue by hour" />
+          <div role="img" aria-label="Bar chart of revenue for each hour of the day.">
+            <BarChart data={stats.hourly} label="Revenue by hour" />
+          </div>
         </div>
-      </section>
 
+      </section>
       <section className="card">
         <div className="row">
-          <h2>Menu items</h2>
-          <input placeholder="Search items" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search items" />
+       <h2 id="menu-heading">Menu items</h2>  
+       <input placeholder="Search items" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search items" />
         </div>
-        <table>
+        <table aria-labelledby="menu-heading">
           <thead>
             <tr>
-              <th onClick={() => sortBy('item')}>Item{arrow('item')}</th>
-              <th className="num" onClick={() => sortBy('qty')}>Sold{arrow('qty')}</th>
-              <th className="num" onClick={() => sortBy('revenue')}>Revenue{arrow('revenue')}</th>
+            <th scope="col" aria-sort={sortKey === 'item' ? (asc ? 'ascending' : 'descending') : 'none'}>
+           <button type="button" onClick={() => sortBy('item')}>Item{arrow('item')}</button>
+          </th>
+          <th scope="col" className="num" aria-sort={sortKey === 'qty' ? (asc ? 'ascending' : 'descending') : 'none'}>
+          <button type="button" onClick={() => sortBy('qty')}>Sold{arrow('qty')}</button>
+         </th>
+           <th scope="col" className="num" aria-sort={sortKey === 'revenue' ? (asc ? 'ascending' : 'descending') : 'none'}>
+           <button type="button" onClick={() => sortBy('revenue')}>Revenue{arrow('revenue')}</button>
+           </th>
             </tr>
           </thead>
           <tbody>
